@@ -12,6 +12,24 @@ What's in here:
 
 ![Architecture](docs/figures/p3_architecture.png)
 
+## Demo: a fresh run, start to finish
+
+Both captures below come from cloning this repo onto a clean Ubuntu 24.04 machine
+(Icarus Verilog 12.0, Verilator 5.020, Yosys 0.33, pyslang 12.2) on 2026-12-12 and
+running it. The waveform figures further down (`p3_apb_write.png`, `p3_uart_frame.png`)
+were regenerated from the simulator's VCD in the same session by `scripts/make_figures.py`.
+
+**Self-checking smoke suite: 11 test intents with 2 APB wait states, 172 checks, 0 errors**
+
+![Smoke suite](docs/demo/smoke_suite.png)
+
+**Full regression: lint, Icarus + Verilator (15 bound SVA properties), UVM elaboration, SKY130 synthesis, gate-level sim**
+
+![Regression run](docs/demo/regression_run.png)
+
+The regression prints what it did *not* run (UVM simulation, OpenLane P&R, STA signoff),
+matching the table below. Reproduce both images with `bash scripts/demo/make_demo.sh`.
+
 ## What actually ran
 
 | Item | Status | Evidence |
