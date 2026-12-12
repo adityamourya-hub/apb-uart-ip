@@ -1,0 +1,62 @@
+slang: parsed=ok diagnostics=1389 errors=0 (log: /home/claude/hardware-engineering-portfolio/project_3_uart_asic/results/uvm_elaboration.log)
+apb/apb_uart.sv:156:34: warning: useless cast from 'logic[4:0]' to the same type [-Wuseless-cast]
+    wire [31:0] status = {3'b0, 5'(rxf_level), 3'b0, 5'(txf_level),
+                                ~^ ~~~~~~~~~
+apb/apb_uart.sv:156:55: warning: useless cast from 'logic[4:0]' to the same type [-Wuseless-cast]
+    wire [31:0] status = {3'b0, 5'(rxf_level), 3'b0, 5'(txf_level),
+                                                     ~^ ~~~~~~~~~
+in file included from uvm/env/uart_env_pkg.sv:9:
+uvm/env/apb_agent.svh:14:24: warning: implicit conversion changes signedness from 'logic[63:0]' to 'uvm_integral_t' (aka 'logic signed[63:0]') [-Wsign-conversion]
+        `uvm_field_int(write,  UVM_ALL_ON)
+                       ^~~~~
+uvm/env/apb_agent.svh:14:24: warning: implicit conversion changes signedness from 'logic[63:0]' to 'uvm_integral_t' (aka 'logic signed[63:0]') [-Wsign-conversion]
+        `uvm_field_int(write,  UVM_ALL_ON)
+                       ^~~~~
+uvm/env/apb_agent.svh:14:9: warning: implicit conversion changes signedness from 'T' (aka 'logic signed[4095:0]') to 'bit' [-Wsign-conversion]
+        `uvm_field_int(write,  UVM_ALL_ON)
+        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_object_defines.svh:878:9: note: expanded from macro 'uvm_field_int'
+        `uvm_resource_builtin_int_read(local_success__, \
+        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_resource_defines.svh:79:5: note: expanded from macro 'uvm_resource_builtin_int_read'
+    `uvm_resource_read(SUCCESS, RSRC, uvm_bitstream_t, VAL, OBJ)             \
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_resource_defines.svh:56:11: note: expanded from macro 'uvm_resource_read'
+    VAL = __tmp_rsrc__.read(OBJ);                               \
+        ~ ^~~~~~~~~~~~~~~~~
+uvm/env/apb_agent.svh:14:9: warning: implicit conversion changes signedness from 'uvm_integral_t' (aka 'logic signed[63:0]') to 'bit' [-Wsign-conversion]
+        `uvm_field_int(write,  UVM_ALL_ON)
+        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_object_defines.svh:864:28: note: expanded from macro 'uvm_field_int'
+      `uvm_unpack_int(ARG, __local_packer__) \
+      ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~
+uvm/env/apb_agent.svh:14:9: warning: implicit conversion changes signedness from 'logic[63:0]' to 'uvm_integral_t' (aka 'logic signed[63:0]') [-Wsign-conversion]
+        `uvm_field_int(write,  UVM_ALL_ON)
+        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_object_defines.svh:858:29: note: expanded from macro 'uvm_field_int'
+      `uvm_compare_int(ARG, local_rhs__.ARG, `m_uvm_field_radix(FLAG), __local_comparer__) \
+      ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+uvm/env/apb_agent.svh:14:9: warning: implicit conversion changes signedness from 'T' (aka 'logic signed[63:0]') to 'bit' [-Wsign-conversion]
+        `uvm_field_int(write,  UVM_ALL_ON)
+        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_object_defines.svh:878:9: note: expanded from macro 'uvm_field_int'
+        `uvm_resource_builtin_int_read(local_success__, \
+        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_resource_defines.svh:77:3: note: expanded from macro 'uvm_resource_builtin_int_read'
+  `uvm_resource_read(SUCCESS, RSRC, uvm_integral_t, VAL, OBJ)                \
+  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_resource_defines.svh:56:11: note: expanded from macro 'uvm_resource_read'
+    VAL = __tmp_rsrc__.read(OBJ);                               \
+        ~ ^~~~~~~~~~~~~~~~~
+uvm/env/apb_agent.svh:14:9: warning: implicit conversion changes signedness from 'T' (aka 'int') to 'bit' [-Wsign-conversion]
+        `uvm_field_int(write,  UVM_ALL_ON)
+        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_object_defines.svh:878:9: note: expanded from macro 'uvm_field_int'
+        `uvm_resource_builtin_int_read(local_success__, \
+        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_resource_defines.svh:81:5: note: expanded from macro 'uvm_resource_builtin_int_read'
+    `uvm_resource_read(SUCCESS, RSRC, int, VAL, OBJ)                         \
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../third_party/uvm-core/src/macros/uvm_resource_defines.svh:56:11: note: expanded from macro 'uvm_resource_read'
+    VAL = __tmp_rsrc__.read(OBJ);                               \
+TEST uvm_elaboration: PASS

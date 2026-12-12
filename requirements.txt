@@ -1,0 +1,2 @@
+pyslang>=7.0         # SystemVerilog front end: UVM compile + elaboration
+matplotlib>=3.7      # figures only

@@ -1,0 +1,16 @@
+Project 3 regression  2026-12-12T07:32:30Z
+iverilog: Icarus Verilog version 12.0 (stable) () | verilator: Verilator 5.020 2024-01-01 rev (Debian 5.020-1) | yosys: Yosys 0.33 (git sha1 2584903a060) | pyslang: 12.2.0
+-------------------------------------------------------------------------------
+lint (verilator -Wall)                                   PASS 
+smoke suite, 11 tests, Icarus, APB wait states=0         PASS 
+smoke suite, 11 tests, Icarus, APB wait states=2         PASS 
+smoke suite + 15 bound SVA properties, Verilator, ws=0   PASS 
+smoke suite + 15 bound SVA properties, Verilator, ws=2   PASS 
+UVM env compile+elaborate (slang + uvm-core), ws=0       PASS 
+UVM env compile+elaborate (slang + uvm-core), ws=2       PASS 
+SKY130 HD synthesis (Yosys+ABC, 20 ns, check clean)      PASS 
+gate-level sim of SKY130 netlist (smoke suite, zero-delay) PASS 
+mutation check (8 injected bugs killed)                  PASS 
+-------------------------------------------------------------------------------
+NOT EXECUTED: UVM simulation (no UVM-capable simulator), OpenLane/LibreLane floorplan->GDSII, OpenSTA signoff
+PROJECT 3 RESULT: 10 passed, 0 failed

@@ -1,0 +1,6 @@
+trim_liberty: removed 36 cells (34 lpflow_*)
+netlist : results/asic/apb_uart.sky130hd.v
+  Number of cells:               1465
+  Chip area for module '\apb_uart': 18452.697600
+  sequential cells: 428   combinational cells: 1037
+  ABC stime (pre-layout, worst comb. path): WireLoad = "none"  Gates =   1035 (  4.2 %)   Cap =  4.9 ff (  9.2 %)   Area =     9156.28 ( 80.1 %)   Delay =  3255.09 ps  (  2.5 %)               

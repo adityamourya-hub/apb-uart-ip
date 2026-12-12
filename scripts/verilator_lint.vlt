@@ -1,0 +1,5 @@
+`verilator_config
+// lint waivers for apb_uart (reviewed)
+lint_off -rule DECLFILENAME
+// PWDATA bits not used by any register field are reserved (read as zero)
+lint_off -rule UNUSEDSIGNAL -file "*apb_uart.sv" -match "*'PWDATA'*"

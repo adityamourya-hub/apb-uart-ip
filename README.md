@@ -1,0 +1,302 @@
+# APB UART IP — UVM verification & RTL-to-GDSII prep (SKY130)
+
+A UART peripheral that hangs off an APB3 bus. It has 16-deep TX/RX FIFOs,
+5–8 data bits, optional parity, 1 or 2 stop bits, and the usual framing,
+parity, overrun and overflow detection with interrupts.
+
+What's in here:
+
+- a SystemVerilog UVM testbench — agents, RAL, scoreboard, coverage, SVA, 11 tests;
+- a plain (non-UVM) self-checking suite that also runs the SVA properties, so it works on Icarus and Verilator;
+- the RTL taken as far as SKY130 synthesis + gate-level sim on Yosys. The OpenLane place-and-route part is configured but was never run — see below for why.
+
+![Architecture](docs/figures/p3_architecture.png)
+
+## What actually ran
+
+| Item | Status | Evidence |
+|---|---|---|
+| Verilator `-Wall` lint | PASS | `results/logs/lint.log` |
+| Smoke suite, 11 test intents (Icarus), APB wait states 0 and 2 | PASS — 172/175 explicit checks + a PSLVERR check on every access | `results/logs/smoke_iverilog_ws*.log` |
+| Same suite with 15 SVA properties bound and executing (Verilator `--assert`), ws 0 and 2 | PASS, 0 assertion failures | `results/logs/smoke_verilator_sva_ws*.log` |
+| UVM compile + elaboration against Accellera `uvm-core` (IEEE 1800.2), slang | 0 errors, ws 0 and 2 | `results/logs/uvm_elab_ws*.log` |
+| UVM simulation (11 tests) | **not run** — no UVM-capable simulator on this machine (no Questa/Xcelium/VCS/xsim) | `uvm/sim/Makefile` |
+| SKY130 HD logic synthesis (Yosys + ABC, don't-use cells stripped, `check` clean) | ran | `results/asic/` |
+| Gate-level sim of the SKY130 netlist (smoke suite, zero delay) | PASS | `results/logs/smoke_gls_sky130.log` |
+| Fault injection — 8 deliberate RTL bugs | 8/8 caught | `results/mutation_report.txt` |
+| Floorplan → place → CTS → route → STA → DRC/LVS → GDSII | **not run** — OpenLane/LibreLane, OpenROAD and OpenSTA weren't available (Docker registry blocked) | `openlane/config.json`, `scripts/run_openlane.sh` |
+
+So: no layout, no timing signoff, no DRC/LVS. Every number below is pre-layout
+and was actually produced by a command in this repo.
+
+---
+
+## The idea
+
+A reusable UART for an AMBA APB3 bus, verified the way an ASIC team would
+verify IP, and pushed as far toward silicon as the open toolchain allows —
+reporting only metrics that exist.
+
+Targets:
+
+- UART TX/RX with configurable baud and clock, start-bit detection, mid-bit
+  majority sampling, stop-bit check, 5–8 data bits, parity, FIFOs, status,
+  errors, an async RX input that's synchronized, and reset.
+- An APB3 slave (`PSEL, PENABLE, PWRITE, PADDR, PWDATA, PRDATA, PREADY,
+  PSLVERR`) with a documented register map and optional wait states.
+- A real UVM environment: test/env, agents (sequencer/driver/monitor),
+  sequence items, scoreboard, functional coverage, virtual interfaces,
+  assertions, a RAL model, 11 tests.
+- ASIC prep: OpenLane config, SDC, pin order, SKY130 synthesis, area and
+  cell metrics, timing estimate.
+
+## Architecture
+
+- **Baud generator:** 16× oversampling tick, `baud = PCLK / (16·BAUD_DIV)`.
+  `BAUD_DIV` resets to `round(CLK_HZ / (16·BAUD))` = 27 at 50 MHz / 115200,
+  which gives 115,741 baud (+0.47 %).
+- **TX:** each bit is 16 ticks, LSB first, optional parity and 1 or 2 stop
+  bits. Frames chain back-to-back with no idle gap while the FIFO has data.
+- **RX:** 2-flop synchronizer (resets idle-high), start detection on a tick
+  with false-start rejection at mid-bit, 3-sample majority vote at ticks
+  7/8/9 of every bit, parity and first-stop checks, and after a bad stop bit
+  the receiver waits for the line to go idle before re-arming.
+- **APB3:** side effects (FIFO push/pop, W1C) happen exactly once, in the
+  completing cycle (`PSEL & PENABLE & PREADY`). `WAIT_STATES` stretches the
+  access phase.
+
+```mermaid
+flowchart LR
+  APB[APB3 slave<br/>PSEL PENABLE PWRITE PADDR PWDATA<br/>PRDATA PREADY PSLVERR] <--> REG[register file]
+  REG -- TXDATA push --> TXF[[TX FIFO 16×8]] --> TX[uart_tx]
+  TX --> LB{loopback} -- txd --> PINS((txd rxd irq))
+  PINS -- rxd --> SYNC[2-flop sync] --> RX[uart_rx<br/>vote · parity · stop]
+  LB -. LOOPBACK .-> RX
+  RX -- push --> RXF[[RX FIFO 16×{pe,fe,data}]] -- RXDATA pop --> REG
+  BAUD[uart_baud_gen<br/>16× tick] --> TX & RX
+```
+
+### Register map (32-bit, word aligned)
+
+| Offset | Name | Access | Fields |
+|---|---|---|---|
+| 0x00 | CTRL | RW | [0] TX_EN [1] RX_EN [3:2] DATA_BITS (0:5…3:8) [4] PARITY_EN [5] PARITY_ODD [6] STOP2 [7] LOOPBACK [8] TX_FIFO_CLR (W1) [9] RX_FIFO_CLR (W1); reset 0x0000_000C (8-N-1, disabled) |
+| 0x04 | STATUS | RO + W1C | [0] TX_FULL [1] TX_EMPTY [2] RX_FULL [3] RX_EMPTY [4] TX_BUSY [5] TX_READY [6] RX_VALID; W1C: [8] FRAME_ERR [9] PARITY_ERR [10] RX_OVERRUN [11] TX_OVERFLOW; [20:16] TX_LEVEL [28:24] RX_LEVEL |
+| 0x08 | BAUD_DIV | RW | [15:0] divisor (reset 27) |
+| 0x0C | TXDATA | WO | [7:0] push; full → dropped, TX_OVERFLOW, **PSLVERR** |
+| 0x10 | RXDATA | RO | pop: [7:0] data [8] frame_err [9] parity_err [31] valid; empty → 0; write → **PSLVERR** |
+| 0x14 | INT_EN | RW | [0] RX_VALID [1] TX_EMPTY [2] ERROR |
+| 0x18 | INT_STATUS | RO | pending sources; `irq = |(INT_STATUS & INT_EN)` |
+| 0x1C | ID | RO | 0x55A7_0100 |
+| other / misaligned | — | — | **PSLVERR**, PRDATA = 0 |
+
+## Design notes
+
+A few choices worth explaining:
+
+| Decision | Why |
+|---|---|
+| 16× oversampling, 3-sample majority vote | rides through noise and ±3 % baud skew (verified) |
+| Vote taken one tick after the third sample | the samples are non-blocking captures; voting on the same tick only has two fresh samples — caught in review, would have been a real bug |
+| Re-arm right after a good stop bit; wait for idle after a bad one | back-to-back frames resync fast, and a break/bad frame doesn't retrigger |
+| TX chains the next frame straight off the stop bit | no 1/16-bit idle gap; exactly 10 bit times per 8-N-1 frame (found by a frame-period check) |
+| PSLVERR on unmapped/misaligned/RO writes and TXDATA-when-full | software sees every rejected access |
+| Sticky errors, W1C, plus per-byte error flags in RXDATA | both an event history and per-byte attribution |
+| Flip-flop FIFOs instead of SRAM macros | portable across FPGA and ASIC; half the ASIC area. SRAM/latch FIFOs are on the future-work list |
+
+## Hierarchy
+
+```
+apb_uart                 APB3 slave, registers, interrupt        apb/apb_uart.sv
+├── uart_baud_gen        16x tick                                rtl/uart_core.sv
+├── uart_fifo (TX, 8 b)  synchronous FWFT FIFO                   rtl/uart_core.sv
+├── uart_tx              transmitter                             rtl/uart_core.sv
+├── uart_rx              receiver (synchronizer inside)          rtl/uart_core.sv
+└── uart_fifo (RX, 10 b) {parity_err, frame_err, data}           rtl/uart_core.sv
+```
+
+Ports: `PCLK`, `PRESETn`, APB request/response, `rxd` (async, synced
+internally), `txd` (idle high; held high in loopback), `irq` (level).
+
+Parameters: `CLK_HZ` (50 MHz), `BAUD` (115200), `FIFO_AW` (4 → 16 entries,
+max 4), `WAIT_STATES` (0), `AW` (12).
+
+## Data flow
+
+TX: an APB write to TXDATA pushes into the TX FIFO. On the next tick — or
+straight off the previous frame's stop bit — `uart_tx` pops a byte and shifts
+start, data (LSB first), parity and stop bits out.
+
+RX: `rxd` goes through the synchronizer to start detection, then mid-bit
+votes, parity and the stop check. The byte lands in the RX FIFO with its
+error flags; if the FIFO is full the byte is dropped and RX_OVERRUN is set.
+An APB read of RXDATA pops it.
+
+![APB write](docs/figures/p3_apb_write.png)
+![UART frame](docs/figures/p3_uart_frame.png)
+
+## Clocking and reset
+
+Single clock domain (PCLK). `rxd` is the only async input, crossed by a
+2-flop `ASYNC_REG` synchronizer that resets to 1, so a reset can't fake a
+start bit. `PRESETn` is asynchronous: resetting mid-frame forces `txd` idle
+and clears FIFOs and sticky flags (checked in T1).
+
+## Timing
+
+Target is 50 MHz (20 ns). The reasoning is in `constraints/apb_uart.sdc` and
+`docs/ASIC_FLOW.md`:
+
+- 16 × 115200 only needs 1.84 MHz;
+- 50 MHz is a normal APB peripheral clock;
+- ABC's pre-layout worst combinational path is **3.26 ns** (TT, no wire
+  load), leaving room for clock-to-Q, setup, wiring, CTS and the slow corner.
+
+SDC: 20 % I/O budget on the APB pins; `rxd` and `PRESETn` false-pathed;
+OpenLane driving cell and load. **Not done:** OpenSTA and multi-corner
+signoff.
+
+## Verification
+
+### UVM environment (`uvm/`)
+
+- **`apb_agent`:** sequencer, driver (SETUP → ACCESS → wait for PREADY) and
+  monitor (completed transfers, wait-state count).
+- **`uart_agent`:** the driver bit-bangs `rxd` with per-frame parity/stop
+  error injection, ±% baud skew and a pre-frame glitch. The monitor decodes
+  both lines: `txd` → `ap_tx`, `rxd` → `ap_rx`.
+- **RAL:** `uart_reg_block` with field access policies (RW, RO, W1C, WO),
+  `reg2apb` adapter, explicit predictor, plus the stock
+  `uvm_reg_hw_reset_seq` and `uvm_reg_bit_bash_seq`.
+- **Scoreboard:** TXDATA writes must show up as `txd` frames in order; frames
+  driven on `rxd` must come back from RXDATA reads with the right flags; a
+  16-entry RX-FIFO model predicts overruns exactly and the sticky STATUS
+  flags are compared against it.
+- **Coverage:** register access × direction × PSLVERR, line format
+  (bits × parity × stop), baud-divisor bins, FIFO levels, error flags, frame
+  data and error crosses.
+- **Assertions:** APB protocol (`apb_if`, `apb_protocol_checker`), serial line
+  (`uart_if`), and white-box `apb_uart_sva` (FIFO flag consistency, `txd`
+  idle, the irq equation, frame start requires data, PSLVERR only on
+  completion).
+- **Virtual sequences:** one per test, all on `uart_vsequencer`.
+
+![UVM](docs/figures/p3_uvm_tb.png)
+
+### Executable suite (`simulation/tb_apb_uart_smoke.sv`)
+
+The same 11 intents as directed self-checking tests with APB and serial BFMs
+and a reset-aware TX monitor. They run on Icarus, on Verilator with the bound
+SVA, and against the **synthesized SKY130 netlist** (`-DGLS`).
+
+## Tests
+
+| # | Test (UVM name) | What it checks |
+|---|---|---|
+| 1 | `uart_reset_test` | reset values of every register; `txd`/`irq` during reset; reset mid-frame |
+| 2 | `uart_reg_rw_test` | R/W of every field; W1 strobes read 0; PSLVERR cases; no side effects in SETUP or during wait states; PREADY wait-state count |
+| 3 | `uart_tx_test` | frame data; 9-bit low time of 0x00 within ±5 clocks |
+| 4 | `uart_rx_test` | 8 frames back with valid and no error flags; empty read returns valid=0 |
+| 5 | `uart_loopback_test` | 12 bytes TX→RX internally; external `txd` held idle |
+| 6 | `uart_b2b_tx_test` | 16 queued bytes sent back-to-back, no gaps |
+| 7 | `uart_stop_err_test` | stop=0 → frame_err flag + sticky FRAME_ERR; recovery on next frame; W1C |
+| 8 | `uart_rx_sync_test` | glitch shorter than ½ bit rejected; async start phase; ±3 % baud skew |
+| 9 | `uart_fifo_boundary_test` | TX full (16) + 17th write → PSLVERR + TX_OVERFLOW; RX full + 17th byte → RX_OVERRUN, order kept; FIFO clears |
+| 10 | `uart_error_test` | even/odd parity errors; W1C clears only the written bits; irq for error, RX data and TX empty |
+| 11 | `uart_baud_test` | divisors 1, 3, 7, 27, 54 × formats 8N1, 7E1, 6N2, 5O1; 115200-baud frame; exact frame period for 8N2 and 7E1 |
+
+## Toolchain
+
+| Tool | Version used | Purpose |
+|---|---|---|
+| Icarus Verilog | 12.0 | smoke suite, gate-level sim |
+| Verilator | 5.020 | lint; smoke suite with SVA (`--binary --timing --assert`) |
+| pyslang | 12.2.0 | UVM compile + elaboration |
+| Accellera uvm-core | `78c0654` (pinned) | UVM library for elaboration |
+| Yosys + ABC | 0.33 | SKY130 synthesis, cell models for GLS |
+| SKY130 HD Liberty/LEF | OpenROAD-flow-scripts `flow/platforms/sky130hd` | synthesis library |
+| Questa / Xcelium / VCS / Vivado xsim | — | **UVM sim — not available here** |
+| LibreLane + OpenROAD + Magic + Netgen + KLayout | — | **P&R → GDSII — not available here** |
+
+## Running it
+
+```bash
+# Linux
+sudo apt install iverilog verilator yosys python3 && pip install pyslang matplotlib
+# macOS
+brew install icarus-verilog verilator yosys python && pip3 install pyslang matplotlib
+
+scripts/fetch_deps.sh                     # uvm-core + SKY130 HD platform files -> third_party/
+scripts/run_regression.sh --mutation      # everything runnable -> results/regression_summary.txt
+
+# the executable suite
+iverilog -g2012 -DWAIT_STATES=0 -o smoke.vvp simulation/tb_apb_uart_smoke.sv rtl/uart_core.sv apb/apb_uart.sv && vvp -n smoke.vvp
+# UVM: compile + elaborate (no simulation)
+python3 scripts/elaborate_uvm.py
+# UVM: run on a commercial simulator
+cd uvm/sim && make questa TEST=uart_rx_test     # or: make regress SIM=xcelium
+```
+
+## Synthesis
+
+```bash
+scripts/yosys_sky130.sh 20     # SKY130 HD, 20 ns target -> results/asic/{apb_uart.sky130hd.v, synth_stat_sky130.txt}
+```
+
+## The ASIC flow (OpenLane / LibreLane)
+
+```bash
+# one-time setup (see docs/ASIC_FLOW.md): Nix shell or Docker; PDK via ciel
+DOCKER=1 scripts/run_openlane.sh   # synthesis -> floorplan -> PDN -> placement -> CTS -> routing
+                                   # -> RCX -> multi-corner STA -> DRC (Magic/KLayout) -> LVS (Netgen) -> GDSII
+```
+
+`scripts/collect_openlane_metrics.py` turns `runs/<tag>/final/metrics.json`
+into a Markdown table: area, cell count, setup/hold WNS/TNS and violation
+counts, wire length, DRC, LVS, antenna, power.
+
+## Results (pre-layout, actually produced)
+
+| Metric | Value |
+|---|---|
+| Standard cells | **1,465** (sky130_fd_sc_hd) |
+| Cell area | **18,452.7 µm²** |
+| Sequential cells | **428** (288 FIFO storage flops, 124 `dfrtp`, 16 `dfstp`) |
+| Combinational cells | **1,037** |
+| ABC worst combinational path | **3.26 ns** (pre-layout estimate, TT 25 °C 1.80 V, no wire load) |
+| Gate-level simulation | smoke suite PASS on the synthesized netlist |
+| Setup / hold slack, signal-metal area, DRC, LVS | **not available** — the P&R flow didn't run |
+
+![Area](docs/figures/p3_sky130_area.png)
+
+## Known limitations
+
+- The UVM tests were **compiled and elaborated, not simulated**. The
+  executable suite covers the same intents, but UVM-specific behaviour
+  (sequences, RAL predictor, coverage closure) hasn't been exercised in sim.
+- No P&R, STA signoff, DRC, LVS or GDSII. The OpenLane config hasn't been
+  validated by a run, and variable names follow LibreLane
+  (`IO_PIN_ORDER_CFG`), with an automatic rename for OpenLane 2 in
+  `scripts/run_openlane.sh`.
+- The timing number is ABC's pre-layout estimate, not OpenSTA.
+- The receiver only checks the first stop bit (standard practice). No break
+  detection, no auto-baud.
+- FIFO depth ≤ 16 (5-bit level fields).
+
+## Future work
+
+- Run the 11 UVM tests on Questa, Xcelium or VCS; close functional coverage;
+  add a randomized long-run test.
+- Run LibreLane end to end, publish the GDSII render, signoff STA, DRC/LVS
+  reports.
+- Swap the flip-flop FIFOs for latch-based or SRAM storage (half the area
+  today).
+- Break detection, RTS/CTS flow control, programmable FIFO thresholds, DMA
+  request lines.
+- Formal proofs (SymbiYosys) of the APB protocol and the FIFO properties
+  already written as SVA.
+
+---
+
+ASIC flow details: `docs/ASIC_FLOW.md` · Engineering log:
+`docs/ENGINEERING_LOG.md` · License: MIT

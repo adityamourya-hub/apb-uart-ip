@@ -1,0 +1,17 @@
+tb_apb_uart_smoke: PCLK=50MHz WAIT_STATES=0
+---------------------------------------------------------------
+ tb_apb_uart_smoke report (WAIT_STATES=0)
+  [PASS] T1 reset
+  [PASS] T2 apb_register_rw
+  [PASS] T3 uart_tx
+  [PASS] T4 uart_rx
+  [PASS] T5 loopback
+  [PASS] T6 back_to_back_tx
+  [PASS] T7 invalid_stop_bit
+  [PASS] T8 rx_synchronisation
+  [PASS] T9 fifo_boundaries
+  [PASS] T10 error_conditions
+  [PASS] T11 baud_format_matrix
+  explicit checks=172 errors=0 (every APB access is also checked for PSLVERR)
+TEST tb_apb_uart_smoke (WS=0): PASS
+simulation/tb_apb_uart_smoke.sv:432: $finish called at 2942011000 (1ps)

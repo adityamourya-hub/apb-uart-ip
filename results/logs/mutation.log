@@ -1,0 +1,21 @@
+Project 3 mutation (fault-injection) report
+================================================================
+baseline (unmutated RTL): PASS
+U1 TX parity polarity inverted                 -> KILLED
+      first failure: FAIL [T11 baud_format_matrix] t=875991000 DIV=1 7E1 byte 0 got 80000248 exp 48
+U2 RX stop-bit (framing) check removed         -> KILLED
+      first failure: FAIL [T7 invalid_stop_bit] t=470691000 frame_err flagged with data (80000096)
+U3 RX false-start rejection removed            -> KILLED
+      first failure: FAIL [T8 rx_synchronisation] t=636031000 async/skewed frame 0 got 800000c7
+U4 RX samples one bit early (tick 3 vote)      -> KILLED
+      first failure: FAIL [T4 uart_rx] t=12206591000 RX byte 0 got 00000000 expected c3
+U5 RX FIFO overrun not flagged                 -> KILLED
+      first failure: FAIL [T9 fifo_boundaries] t=747911000 RX full, level 16, RX_OVERRUN sticky: read 0x10000866 expected 0x10000404 (mask 1f000404)
+U6 PSLVERR missing for unmapped addresses      -> KILLED
+      first failure: FAIL [T2 apb_register_rw] t=5371000 unmapped read -> PSLVERR, PRDATA=0
+U7 W1C clears all error bits                   -> KILLED
+      first failure: FAIL [T10 error_conditions] t=826931000 W1C of FRAME_ERR leaves PARITY_ERR set: read 0x0000002a expected 0x00000200 (mask 00000300)
+U8 second stop bit ignored                     -> KILLED
+      first failure: FAIL [T11 baud_format_matrix] t=2803590000 8N2 frame period 9660 ns, expected 10560 ns
+================================================================
+mutants killed: 8/8

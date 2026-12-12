@@ -1,0 +1,156 @@
+
+5. Printing statistics.
+
+=== $paramod$09875d6a869b8b117a567174bbf7d7654eaa875d\uart_fifo ===
+
+   Number of wires:                 37
+   Number of wire bits:            161
+   Number of public wires:          14
+   Number of public wire bits:      42
+   Number of memories:               1
+   Number of memory bits:          160
+   Number of processes:              2
+   Number of cells:                 11
+     $add                            3
+     $eq                             1
+     $logic_and                      2
+     $logic_not                      3
+     $memrd                          1
+     $sub                            1
+
+=== apb_uart ===
+
+   Number of wires:                149
+   Number of wire bits:            462
+   Number of public wires:          60
+   Number of public wire bits:     223
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              3
+   Number of cells:                 77
+     $add                            1
+     $and                            1
+     $eq                             7
+     $le                             1
+     $logic_and                     33
+     $logic_not                     16
+     $logic_or                       4
+     $mux                            3
+     $or                             3
+     $paramod$09875d6a869b8b117a567174bbf7d7654eaa875d\uart_fifo      1
+     $paramod$35fd2251be7b04b97383c73c619c568cec4a51ab\uart_fifo      1
+     $reduce_or                      3
+     uart_baud_gen                   1
+     uart_rx                         1
+     uart_tx                         1
+
+=== $paramod$35fd2251be7b04b97383c73c619c568cec4a51ab\uart_fifo ===
+
+   Number of wires:                 37
+   Number of wire bits:            143
+   Number of public wires:          14
+   Number of public wire bits:      38
+   Number of memories:               1
+   Number of memory bits:          128
+   Number of processes:              2
+   Number of cells:                 11
+     $add                            3
+     $eq                             1
+     $logic_and                      2
+     $logic_not                      3
+     $memrd                          1
+     $sub                            1
+
+=== uart_rx ===
+
+   Number of wires:                 76
+   Number of wire bits:            147
+   Number of public wires:          27
+   Number of public wire bits:      54
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              2
+   Number of cells:                 34
+     $add                            2
+     $and                            3
+     $eq                             3
+     $ge                             1
+     $le                             1
+     $logic_and                      9
+     $logic_not                      4
+     $mux                            2
+     $ne                             3
+     $or                             2
+     $shr                            1
+     $sub                            1
+     $xor                            2
+
+=== uart_tx ===
+
+   Number of wires:                 61
+   Number of wire bits:            106
+   Number of public wires:          26
+   Number of public wire bits:      50
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              1
+   Number of cells:                 24
+     $add                            2
+     $eq                             4
+     $logic_and                      8
+     $logic_not                      3
+     $logic_or                       2
+     $ne                             2
+     $xor                            3
+
+=== uart_baud_gen ===
+
+   Number of wires:                 14
+   Number of wire bits:            119
+   Number of public wires:           6
+   Number of public wire bits:      51
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              1
+   Number of cells:                  6
+     $add                            1
+     $eq                             1
+     $ge                             1
+     $logic_not                      1
+     $mux                            1
+     $sub                            1
+
+=== design hierarchy ===
+
+   apb_uart                          1
+     $paramod$09875d6a869b8b117a567174bbf7d7654eaa875d\uart_fifo      1
+     $paramod$35fd2251be7b04b97383c73c619c568cec4a51ab\uart_fifo      1
+     uart_baud_gen                   1
+     uart_rx                         1
+     uart_tx                         1
+
+   Number of wires:                374
+   Number of wire bits:           1138
+   Number of public wires:         147
+   Number of public wire bits:     458
+   Number of memories:               2
+   Number of memory bits:          288
+   Number of processes:             11
+   Number of cells:                158
+     $add                           12
+     $and                            4
+     $eq                            17
+     $ge                             2
+     $le                             2
+     $logic_and                     54
+     $logic_not                     30
+     $logic_or                       6
+     $memrd                          2
+     $mux                            6
+     $ne                             5
+     $or                             5
+     $reduce_or                      3
+     $shr                            1
+     $sub                            4
+     $xor                            5
+
