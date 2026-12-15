@@ -1,5 +1,10 @@
 # APB UART IP — UVM verification & RTL-to-GDSII prep (SKY130)
 
+<!-- portfolio-context -->
+**Research track — Compute.** Memory-mapped peripheral design and digital hardware verification. [Research index](https://github.com/adityamourya-hub).
+<!-- /portfolio-context -->
+
+
 A UART peripheral that hangs off an APB3 bus. It has 16-deep TX/RX FIFOs,
 5–8 data bits, optional parity, 1 or 2 stop bits, and the usual framing,
 parity, overrun and overflow detection with interrupts.
