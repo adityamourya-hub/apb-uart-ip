@@ -1,30 +1,39 @@
-# APB UART IP — UVM verification & RTL-to-GDSII prep (SKY130)
+# APB3 UART controller in SystemVerilog
 
-<!-- portfolio-context -->
-**Research track — Compute.** Memory-mapped peripheral design and digital hardware verification. [Research index](https://github.com/adityamourya-hub).
-<!-- /portfolio-context -->
+This peripheral connects a 32-bit APB3 bus to a serial port. It has
+separate 16-entry transmit and receive FIFOs, programmable baud rate,
+5–8 data bits, optional parity, one or two stop bits and interrupts for
+data, an empty transmit FIFO and errors.
 
+[Register map](#register-map-32-bit-word-aligned) · [RTL](apb/apb_uart.sv) · [Regression](results/regression_summary.txt) · [Fault report](results/mutation_report.txt) · [Run locally](#running-it)
 
-A UART peripheral that hangs off an APB3 bus. It has 16-deep TX/RX FIFOs,
-5–8 data bits, optional parity, 1 or 2 stop bits, and the usual framing,
-parity, overrun and overflow detection with interrupts.
+The self-checking suite passed with **zero and two APB wait states**
+in Icarus and Verilator. It detected **all eight injected faults**.
+The saved runs include UVM elaboration and a zero-delay simulation of the
+synthesized SKY130 netlist. UVM simulation and physical layout remain open.
 
-What's in here:
+## Catching a silent receive overrun
 
-- a SystemVerilog UVM testbench — agents, RAL, scoreboard, coverage, SVA, 11 tests;
-- a plain (non-UVM) self-checking suite that also runs the SVA properties, so it works on Icarus and Verilator;
-- the RTL taken as far as SKY130 synthesis + gate-level sim on Yosys. The OpenLane place-and-route part is configured but was never run — see below for why.
+![Test T9 fills all 16 receive slots. Byte 116 is dropped. Mutation U5 suppresses the overrun flag while leaving the level and full flag correct.](docs/rx-overrun.svg)
 
-![Architecture](docs/figures/p3_architecture.png)
+[Test T9](simulation/tb_apb_uart_smoke.sv) sends bytes 100 through 116
+without reading the FIFO. It checks `STATUS` at offset `0x04`, drains
+bytes 100–115 in order, then checks that the next read has `VALID = 0`.
 
-## Demo: a fresh run, start to finish
+A correct byte sequence alone would miss [fault U5](results/mutation_report.txt).
+The altered RTL drops byte 116 but leaves `RX_OVERRUN` clear. Applying
+the test's mask `0x1F00_0404` to the observed `0x1000_0866` gives
+`0x1000_0004`. The expected value is `0x1000_0404`. The difference is
+exactly bit 10, the sticky overrun flag.
+
+## Simulation captures
 
 Both captures below come from cloning this repo onto a clean Ubuntu 24.04 machine
 (Icarus Verilog 12.0, Verilator 5.020, Yosys 0.33, pyslang 12.2) on 2026-12-12 and
 running it. The waveform figures further down (`p3_apb_write.png`, `p3_uart_frame.png`)
 were regenerated from the simulator's VCD in the same session by `scripts/make_figures.py`.
 
-**Self-checking smoke suite: 11 test intents with 2 APB wait states, 172 checks, 0 errors**
+**Icarus with two APB wait states** completed 11 tests and 175 explicit checks with zero errors.
 
 ![Smoke suite](docs/demo/smoke_suite.png)
 
@@ -35,45 +44,26 @@ were regenerated from the simulator's VCD in the same session by `scripts/make_f
 The regression prints what it did *not* run (UVM simulation, OpenLane P&R, STA signoff),
 matching the table below. Reproduce both images with `bash scripts/demo/make_demo.sh`.
 
-## What actually ran
+## Verification results
 
 | Item | Status | Evidence |
 |---|---|---|
-| Verilator `-Wall` lint | PASS | `results/logs/lint.log` |
-| Smoke suite, 11 test intents (Icarus), APB wait states 0 and 2 | PASS — 172/175 explicit checks + a PSLVERR check on every access | `results/logs/smoke_iverilog_ws*.log` |
-| Same suite with 15 SVA properties bound and executing (Verilator `--assert`), ws 0 and 2 | PASS, 0 assertion failures | `results/logs/smoke_verilator_sva_ws*.log` |
-| UVM compile + elaboration against Accellera `uvm-core` (IEEE 1800.2), slang | 0 errors, ws 0 and 2 | `results/logs/uvm_elab_ws*.log` |
-| UVM simulation (11 tests) | **not run** — no UVM-capable simulator on this machine (no Questa/Xcelium/VCS/xsim) | `uvm/sim/Makefile` |
+| Verilator `-Wall` lint | PASS | [`results/logs/lint.log`](results/logs/lint.log) |
+| Smoke suite, 11 test intents (Icarus), APB wait states 0 and 2 | PASS with 172 and 175 explicit checks respectively, plus PSLVERR on every access | [0 waits](results/logs/smoke_iverilog_ws0.log) · [2 waits](results/logs/smoke_iverilog_ws2.log) |
+| Same suite with 15 SVA properties bound and executing (Verilator `--assert`), ws 0 and 2 | PASS, 0 assertion failures | [0 waits](results/logs/smoke_verilator_sva_ws0.log) · [2 waits](results/logs/smoke_verilator_sva_ws2.log) |
+| UVM compile + elaboration against Accellera `uvm-core` (IEEE 1800.2), slang | 0 errors, ws 0 and 2 | [0 waits](results/logs/uvm_elab_ws0.log) · [2 waits](results/logs/uvm_elab_ws2.log) |
+| UVM simulation (11 tests) | **not run** — no UVM-capable simulator on this machine (no Questa/Xcelium/VCS/xsim) | [UVM top](uvm/tb/tb_top.sv) |
 | SKY130 HD logic synthesis (Yosys + ABC, don't-use cells stripped, `check` clean) | ran | `results/asic/` |
-| Gate-level sim of the SKY130 netlist (smoke suite, zero delay) | PASS | `results/logs/smoke_gls_sky130.log` |
-| Fault injection — 8 deliberate RTL bugs | 8/8 caught | `results/mutation_report.txt` |
-| Floorplan → place → CTS → route → STA → DRC/LVS → GDSII | **not run** — OpenLane/LibreLane, OpenROAD and OpenSTA weren't available (Docker registry blocked) | `openlane/config.json`, `scripts/run_openlane.sh` |
+| Gate-level sim of the SKY130 netlist (smoke suite, zero delay) | PASS | [`results/logs/smoke_gls_sky130.log`](results/logs/smoke_gls_sky130.log) |
+| Fault injection — 8 deliberate RTL bugs | 8/8 caught | [`results/mutation_report.txt`](results/mutation_report.txt) |
+| Floorplan → place → CTS → route → STA → DRC/LVS → GDSII | **not run** — OpenLane/LibreLane, OpenROAD and OpenSTA weren't available (Docker registry blocked) | [`openlane/config.json`](openlane/config.json), [`scripts/run_openlane.sh`](scripts/run_openlane.sh) |
 
-So: no layout, no timing signoff, no DRC/LVS. Every number below is pre-layout
-and was actually produced by a command in this repo.
-
----
-
-## The idea
-
-A reusable UART for an AMBA APB3 bus, verified the way an ASIC team would
-verify IP, and pushed as far toward silicon as the open toolchain allows —
-reporting only metrics that exist.
-
-Targets:
-
-- UART TX/RX with configurable baud and clock, start-bit detection, mid-bit
-  majority sampling, stop-bit check, 5–8 data bits, parity, FIFOs, status,
-  errors, an async RX input that's synchronized, and reset.
-- An APB3 slave (`PSEL, PENABLE, PWRITE, PADDR, PWDATA, PRDATA, PREADY,
-  PSLVERR`) with a documented register map and optional wait states.
-- A real UVM environment: test/env, agents (sequencer/driver/monitor),
-  sequence items, scoreboard, functional coverage, virtual interfaces,
-  assertions, a RAL model, 11 tests.
-- ASIC prep: OpenLane config, SDC, pin order, SKY130 synthesis, area and
-  cell metrics, timing estimate.
+All reported area and timing estimates are pre-layout. See the
+[ASIC flow](docs/ASIC_FLOW.md) for the remaining physical design work.
 
 ## Architecture
+
+![The APB register bank connects transmit and receive FIFOs to the serial datapaths and interrupt logic.](docs/figures/p3_architecture.png)
 
 - **Baud generator:** 16× oversampling tick, `baud = PCLK / (16·BAUD_DIV)`.
   `BAUD_DIV` resets to `round(CLK_HZ / (16·BAUD))` = 27 at 50 MHz / 115200,
@@ -88,16 +78,7 @@ Targets:
   completing cycle (`PSEL & PENABLE & PREADY`). `WAIT_STATES` stretches the
   access phase.
 
-```mermaid
-flowchart LR
-  APB[APB3 slave<br/>PSEL PENABLE PWRITE PADDR PWDATA<br/>PRDATA PREADY PSLVERR] <--> REG[register file]
-  REG -- TXDATA push --> TXF[[TX FIFO 16×8]] --> TX[uart_tx]
-  TX --> LB{loopback} -- txd --> PINS((txd rxd irq))
-  PINS -- rxd --> SYNC[2-flop sync] --> RX[uart_rx<br/>vote · parity · stop]
-  LB -. LOOPBACK .-> RX
-  RX -- push --> RXF[[RX FIFO 16×{pe,fe,data}]] -- RXDATA pop --> REG
-  BAUD[uart_baud_gen<br/>16× tick] --> TX & RX
-```
+
 
 ### Register map (32-bit, word aligned)
 
@@ -109,7 +90,7 @@ flowchart LR
 | 0x0C | TXDATA | WO | [7:0] push; full → dropped, TX_OVERFLOW, **PSLVERR** |
 | 0x10 | RXDATA | RO | pop: [7:0] data [8] frame_err [9] parity_err [31] valid; empty → 0; write → **PSLVERR** |
 | 0x14 | INT_EN | RW | [0] RX_VALID [1] TX_EMPTY [2] ERROR |
-| 0x18 | INT_STATUS | RO | pending sources; `irq = |(INT_STATUS & INT_EN)` |
+| 0x18 | INT_STATUS | RO | pending sources; `irq` is high when any enabled source is pending |
 | 0x1C | ID | RO | 0x55A7_0100 |
 | other / misaligned | — | — | **PSLVERR**, PRDATA = 0 |
 
@@ -252,13 +233,21 @@ brew install icarus-verilog verilator yosys python && pip3 install pyslang matpl
 scripts/fetch_deps.sh                     # uvm-core + SKY130 HD platform files -> third_party/
 scripts/run_regression.sh --mutation      # everything runnable -> results/regression_summary.txt
 
-# the executable suite
-iverilog -g2012 -DWAIT_STATES=0 -o smoke.vvp simulation/tb_apb_uart_smoke.sv rtl/uart_core.sv apb/apb_uart.sv && vvp -n smoke.vvp
-# UVM: compile + elaborate (no simulation)
+# Standalone smoke tests with Icarus and vvp
+for ws in 0 2; do
+  iverilog -g2012 -DWAIT_STATES="$ws" -o "smoke_ws$ws.vvp" \
+    simulation/tb_apb_uart_smoke.sv rtl/uart_core.sv apb/apb_uart.sv &&
+    vvp -n "smoke_ws$ws.vvp" || exit 1
+done
+
+# UVM compile and elaboration only
 python3 scripts/elaborate_uvm.py
-# UVM: run on a commercial simulator
-cd uvm/sim && make questa TEST=uart_rx_test     # or: make regress SIM=xcelium
+python3 scripts/elaborate_uvm.py --define APB_WAIT_STATES=2
 ```
+
+The [elaboration script](scripts/elaborate_uvm.py) lists the required
+sources, include directories and top module. A UVM-capable simulator is
+needed to execute the [class-based tests](uvm/tests/uart_tests.svh).
 
 ## Synthesis
 
@@ -278,7 +267,7 @@ DOCKER=1 scripts/run_openlane.sh   # synthesis -> floorplan -> PDN -> placement 
 into a Markdown table: area, cell count, setup/hold WNS/TNS and violation
 counts, wire length, DRC, LVS, antenna, power.
 
-## Results (pre-layout, actually produced)
+## Pre-layout results
 
 | Metric | Value |
 |---|---|
@@ -300,7 +289,7 @@ counts, wire length, DRC, LVS, antenna, power.
 - No P&R, STA signoff, DRC, LVS or GDSII. The OpenLane config hasn't been
   validated by a run, and variable names follow LibreLane
   (`IO_PIN_ORDER_CFG`), with an automatic rename for OpenLane 2 in
-  `scripts/run_openlane.sh`.
+  [`scripts/run_openlane.sh`](scripts/run_openlane.sh).
 - The timing number is ABC's pre-layout estimate, not OpenSTA.
 - The receiver only checks the first stop bit (standard practice). No break
   detection, no auto-baud.
@@ -321,5 +310,4 @@ counts, wire length, DRC, LVS, antenna, power.
 
 ---
 
-ASIC flow details: `docs/ASIC_FLOW.md` · Engineering log:
-`docs/ENGINEERING_LOG.md` · License: MIT
+[ASIC flow](docs/ASIC_FLOW.md) · [Engineering log](docs/ENGINEERING_LOG.md) · [MIT license](LICENSE)

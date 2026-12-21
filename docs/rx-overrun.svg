@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" width="1120" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">What happens to byte 17?</title>
+  <desc id="desc">Test T9 sends decimal bytes 100 through 116 without any reads. Bytes 100 to 115 stay in order. Byte 116 is discarded. Mutation U5 hides the overrun bit.</desc>
+  <rect x="0" y="0" width="1120" height="500" rx="12" fill="#f6f8fc" stroke="none" stroke-width="1.5"/>
+  <rect x="0" y="0" width="1120" height="7" rx="0" fill="#00695e" stroke="none" stroke-width="1.5"/>
+  <text x="35" y="43" font-family="Consolas, Liberation Mono, monospace" font-size="18" font-weight="700" fill="#00695e" text-anchor="start">APB3 UART  /  RX FIFO</text>
+  <text x="1085" y="43" font-family="Consolas, Liberation Mono, monospace" font-size="18" font-weight="700" fill="#4b627e" text-anchor="end">T9  /  fifo_boundaries</text>
+  <text x="34" y="88" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="700" fill="#112540" text-anchor="start">What happens to byte 17?</text>
+  <text x="36" y="143" font-family="Consolas, Liberation Mono, monospace" font-size="18" font-weight="700" fill="#4b627e" text-anchor="start">RECEIVE ORDER   /   DECIMAL BYTES</text>
+  <text x="1084" y="143" font-family="Consolas, Liberation Mono, monospace" font-size="18" font-weight="700" fill="#4b627e" text-anchor="end">NO APB READS DURING FILL</text>
+  <rect x="36" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="63" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">100</text>
+  <rect x="95" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="122" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">101</text>
+  <rect x="154" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="181" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">102</text>
+  <rect x="213" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="240" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">103</text>
+  <rect x="272" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="299" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">104</text>
+  <rect x="331" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="358" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">105</text>
+  <rect x="390" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="417" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">106</text>
+  <rect x="449" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="476" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">107</text>
+  <rect x="508" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="535" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">108</text>
+  <rect x="567" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="594" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">109</text>
+  <rect x="626" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="653" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">110</text>
+  <rect x="685" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="712" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">111</text>
+  <rect x="744" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="771" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">112</text>
+  <rect x="803" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="830" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">113</text>
+  <rect x="862" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="889" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">114</text>
+  <rect x="921" y="165" width="54" height="62" rx="5" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="948" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">115</text>
+  <rect x="1027" y="165" width="54" height="62" rx="5" fill="#ffeadc" stroke="none" stroke-width="1.5"/>
+  <text x="1054" y="204" font-family="Consolas, Liberation Mono, monospace" font-size="21" font-weight="700" fill="#b73a17" text-anchor="middle">116</text>
+  <path d="M37 240v9h938v-9" fill="none" stroke="#00695e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="506" y="279" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#00695e" text-anchor="middle">16 entries retained in order</text>
+  <text x="1054" y="260" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#b73a17" text-anchor="middle">Drop</text>
+  <path d="M34 301H1086" fill="none" stroke="#cbd7e5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="34" y="322" width="512" height="148" rx="9" fill="#fff" stroke="#cbd7e5" stroke-width="1.5"/>
+  <text x="56" y="359" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#112540" text-anchor="start">Expected (masked)</text>
+  <text x="523" y="359" font-family="Consolas, Liberation Mono, monospace" font-size="20" font-weight="700" fill="#4b627e" text-anchor="end">0x1000_0404</text>
+  <text x="56" y="433" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">Level</text>
+  <rect x="118" y="400" width="55" height="48" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="146" y="431" font-family="Consolas, Liberation Mono, monospace" font-size="23" font-weight="700" fill="#00695e" text-anchor="middle">16</text>
+  <text x="207" y="433" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">Full</text>
+  <rect x="255" y="400" width="55" height="48" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="283" y="431" font-family="Consolas, Liberation Mono, monospace" font-size="23" font-weight="700" fill="#00695e" text-anchor="middle">1</text>
+  <text x="342" y="433" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">Overrun</text>
+  <rect x="434" y="400" width="55" height="48" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="462" y="431" font-family="Consolas, Liberation Mono, monospace" font-size="23" font-weight="700" fill="#00695e" text-anchor="middle">1</text>
+  <rect x="574" y="322" width="512" height="148" rx="9" fill="#fff" stroke="#cbd7e5" stroke-width="1.5"/>
+  <text x="596" y="359" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#112540" text-anchor="start">U5 (masked)</text>
+  <text x="1063" y="359" font-family="Consolas, Liberation Mono, monospace" font-size="20" font-weight="700" fill="#4b627e" text-anchor="end">0x1000_0004</text>
+  <text x="596" y="433" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">Level</text>
+  <rect x="658" y="400" width="55" height="48" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="686" y="431" font-family="Consolas, Liberation Mono, monospace" font-size="23" font-weight="700" fill="#00695e" text-anchor="middle">16</text>
+  <text x="747" y="433" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">Full</text>
+  <rect x="795" y="400" width="55" height="48" rx="6" fill="#d8f2eb" stroke="none" stroke-width="1.5"/>
+  <text x="823" y="431" font-family="Consolas, Liberation Mono, monospace" font-size="23" font-weight="700" fill="#00695e" text-anchor="middle">1</text>
+  <text x="882" y="433" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#4b627e" text-anchor="start">Overrun</text>
+  <rect x="974" y="400" width="55" height="48" rx="6" fill="#ffeadc" stroke="none" stroke-width="1.5"/>
+  <text x="1002" y="431" font-family="Consolas, Liberation Mono, monospace" font-size="23" font-weight="700" fill="#b73a17" text-anchor="middle">0</text>
+</svg>
