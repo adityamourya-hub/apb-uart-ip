@@ -11,6 +11,10 @@ peripheral is a separate target. The MSP430 uses its built-in USCI_A0.
 
 ## Follow the episode
 
+[Walk through the driver and interview questions](docs/uart-walkthrough.md) · [Run the queue trace](firmware/trace.c)
+
+![UART frame for ASCII A at 115200 baud, ideal timing](docs/figures/uart-a.svg)
+
 | Video | Try it here | What to look for |
 |---|---|---|
 | [08:47 · Configure UART](https://www.youtube.com/watch?v=wC9a0IkPA1A&t=527s) | [MSP430 setup](firmware/msp430.c) | 16 MHz SMCLK, low-frequency mode, divider 138 and UCBRS 7 for 115200 baud. |
@@ -26,6 +30,10 @@ episode’s driver keeps it until the next TX interrupt. A full queue makes
 one foreground writer with interrupts available. Choose one mode per run.
 
 ### Run the host test
+
+![Captured C host output showing the TX queue drain](docs/demo/tx-queue.png)
+
+Reproduce this one-slot host trace with `cc firmware/trace.c -o /tmp/trace && /tmp/trace`.
 
 ```sh
 cc -std=c11 -Wall -Wextra -Werror firmware/test.c firmware/apb.c -o /tmp/uart-test
