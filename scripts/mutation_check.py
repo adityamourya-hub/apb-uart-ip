@@ -38,9 +38,14 @@ def run(rtl_root):
                            capture_output=True, text=True)
         if c.returncode:
             return "COMPILE_ERROR", c.stderr[-300:]
-        r = subprocess.run(["vvp", "-n", vvp], capture_output=True, text=True, timeout=900)
+        r = subprocess.run(["vvp", "-n", vvp, "+fail_fast"], capture_output=True, text=True, timeout=900)
         first = next((ln for ln in r.stdout.splitlines() if ln.startswith("FAIL")), "")
-        return ("PASS" if "PASS" in r.stdout.splitlines()[-2] or ": PASS" in r.stdout and "FAIL" not in r.stdout else "FAIL"), first
+        if first:
+            return "FAIL", first
+        if r.returncode == 0 and any(line.startswith("TEST tb_apb_uart_smoke") and
+                                     line.endswith(": PASS") for line in r.stdout.splitlines()):
+            return "PASS", ""
+        return "RUN_ERROR", r.stderr[-300:] or r.stdout[-300:]
 
 
 def main():
@@ -59,8 +64,8 @@ def main():
                 lines.append(f"{name}: PATTERN NOT FOUND"); continue
             open(p, "w").write(s.replace(a, b, 1))
             v, first = run(d)
-        k = v != "PASS"; killed += k
-        lines.append(f"{name:<46} -> {'KILLED' if k else 'SURVIVED'}")
+        k = v == "FAIL"; killed += k
+        lines.append(f"{name:<46} -> {'KILLED' if k else ('SURVIVED' if v == 'PASS' else v)}")
         if first: lines.append(f"      first failure: {first[:140]}")
     lines += ["=" * 64, f"mutants killed: {killed}/{len(MUTANTS)}"]
     txt = "\n".join(lines); print(txt)

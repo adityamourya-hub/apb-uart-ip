@@ -1,16 +1,83 @@
-# APB3 UART controller in SystemVerilog
+# UART transmission in C and SystemVerilog
+
+How does a character get from a C string to the TX pin? Start with the
+[MSP430G2553 demo](firmware/msp430.c), then follow the same bytes through
+the [APB3 peripheral](apb/apb_uart.sv) in simulation.
+
+The firmware follows Artful Bytes’ [episode 18](https://www.youtube.com/watch?v=wC9a0IkPA1A)
+and [Nsumo UART revision](https://github.com/artfulbytes/nsumo_video/tree/b84763ea484d488d6e8f5b4ebe151912b9837e3f/src).
+This is a standalone implementation of the TX lesson. The SystemVerilog
+peripheral is a separate target. The MSP430 uses its built-in USCI_A0.
+
+## Follow the episode
+
+| Video | Try it here | What to look for |
+|---|---|---|
+| [08:47 · Configure UART](https://www.youtube.com/watch?v=wC9a0IkPA1A&t=527s) | [MSP430 setup](firmware/msp430.c) | 16 MHz SMCLK, low-frequency mode, divider 138 and UCBRS 7 for 115200 baud. |
+| [26:09 · Polling](https://www.youtube.com/watch?v=wC9a0IkPA1A&t=1569s) | Build with `BUFFERED=0` | Each byte waits for UCA0TXIFG before writing UCA0TXBUF. |
+| [28:03 · Terminal](https://www.youtube.com/watch?v=wC9a0IkPA1A&t=1683s) | Open the serial port before reset | Look for `Hello from MSP430` followed by CRLF. |
+| [35:31 · Interrupts](https://www.youtube.com/watch?v=wC9a0IkPA1A&t=2131s) | Build with `BUFFERED=1` | The caller can return before the last byte goes out. |
+| [46:13 · Queue and restart](https://www.youtube.com/watch?v=wC9a0IkPA1A&t=2773s) | [Queue and service routine](firmware/uart_tx.h) | Mask TX interrupts while adding a byte, prime the transmitter and re-enable service if bytes remain. |
+
+The 16-byte software ring holds 15 bytes. One slot distinguishes full from
+empty. This version removes a byte as soon as hardware accepts it. The
+episode’s driver keeps it until the next TX interrupt. A full queue makes
+`uart_try_queue` return zero. The printing wrapper retries, so call it from
+one foreground writer with interrupts available. Choose one mode per run.
+
+### Run the host test
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror firmware/test.c firmware/apb.c -o /tmp/uart-test
+/tmp/uart-test
+```
+
+The test uses simulated transmit capacity to check CRLF, full-queue retries,
+wraparound, byte order, interrupt masking and restart. It does not exercise
+the physical pins or execute the C driver against the RTL.
+
+### Run on an MSP430G2553
+
+With MSP430 GCC and the device support files installed, build either image
+and flash the ELF with your board debugger. The example assumes intact
+factory calibration constants and a board configured for 16 MHz operation.
+
+```sh
+msp430-elf-gcc -mmcu=msp430g2553 -Os -DBUFFERED=0 firmware/msp430.c -o polling.elf
+msp430-elf-gcc -mmcu=msp430g2553 -Os -DBUFFERED=1 firmware/msp430.c -o buffered.elf
+picocom -b 115200 /dev/ttyUSB0
+```
+
+Use the actual serial device and 8N1. Route P1.2 (TX) to a compatible
+3.3 V USB-UART adapter’s RX with a shared ground. Only TX is used.
+The two modes were compiled to MSP430 objects with Clang 19. Linking with
+the GCC commands above and the physical terminal demo remain unverified.
+
+### Use the APB target
+
+[apb.c](firmware/apb.c) assumes a reset peripheral at 50 MHz. For buffered
+operation, connect the level interrupt to `apb_uart_isr` before calling
+`apb_uart_demo(base, 1)`. Use `0` for polling. The platform supplies the
+mapped base address and interrupt routing.
+
+The APB hardware FIFO holds 16 bytes in addition to the software ring.
+Polling checks STATUS bit 5 for space. INT_STATUS bit 1 requires both an
+empty FIFO and an idle shifter, so the ISR can refill in bursts with a gap
+between bursts. T10 checks this distinction while a byte is on the wire.
+
+## APB3 UART hardware
 
 This peripheral connects a 32-bit APB3 bus to a serial port. It has
 separate 16-entry transmit and receive FIFOs, programmable baud rate,
 5–8 data bits, optional parity, one or two stop bits and interrupts for
-data, an empty transmit FIFO and errors.
+data, transmit completion and errors.
 
 [Register map](#register-map-32-bit-word-aligned) · [RTL](apb/apb_uart.sv) · [Regression](results/regression_summary.txt) · [Fault report](results/mutation_report.txt) · [Run locally](#running-it)
 
-The self-checking suite passed with **zero and two APB wait states**
-in Icarus and Verilator. It detected **all eight injected faults**.
-The saved runs include UVM elaboration and a zero-delay simulation of the
-synthesized SKY130 netlist. UVM simulation and physical layout remain open.
+The current Icarus 12 smoke suite passed [176 checks at zero APB wait states](results/logs/current_ws0.log)
+and [179 at two wait states](results/logs/current_ws2.log). All eight injected faults produced explicit
+test failures. The [full regression summary](results/regression_summary.txt)
+and screenshots below predate the four extra TX interrupt checks.
 
 ## Catching a silent receive overrun
 
@@ -26,12 +93,10 @@ the test's mask `0x1F00_0404` to the observed `0x1000_0866` gives
 `0x1000_0004`. The expected value is `0x1000_0404`. The difference is
 exactly bit 10, the sticky overrun flag.
 
-## Simulation captures
+## Earlier simulation captures
 
-Both captures below come from cloning this repo onto a clean Ubuntu 24.04 machine
-(Icarus Verilog 12.0, Verilator 5.020, Yosys 0.33, pyslang 12.2) on 2026-12-12 and
-running it. The waveform figures further down (`p3_apb_write.png`, `p3_uart_frame.png`)
-were regenerated from the simulator's VCD in the same session by `scripts/make_figures.py`.
+These images show the earlier testbench. Run `bash scripts/demo/make_demo.sh`
+to regenerate them with the current checks.
 
 **Icarus with two APB wait states** completed 11 tests and 175 explicit checks with zero errors.
 
@@ -42,9 +107,9 @@ were regenerated from the simulator's VCD in the same session by `scripts/make_f
 ![Regression run](docs/demo/regression_run.png)
 
 The regression prints what it did *not* run (UVM simulation, OpenLane P&R, STA signoff),
-matching the table below. Reproduce both images with `bash scripts/demo/make_demo.sh`.
+matching the table below.
 
-## Verification results
+## Archived full regression results
 
 | Item | Status | Evidence |
 |---|---|---|
@@ -89,7 +154,7 @@ All reported area and timing estimates are pre-layout. See the
 | 0x08 | BAUD_DIV | RW | [15:0] divisor (reset 27) |
 | 0x0C | TXDATA | WO | [7:0] push; full → dropped, TX_OVERFLOW, **PSLVERR** |
 | 0x10 | RXDATA | RO | pop: [7:0] data [8] frame_err [9] parity_err [31] valid; empty → 0; write → **PSLVERR** |
-| 0x14 | INT_EN | RW | [0] RX_VALID [1] TX_EMPTY [2] ERROR |
+| 0x14 | INT_EN | RW | [0] RX_VALID [1] TX_IDLE [2] ERROR |
 | 0x18 | INT_STATUS | RO | pending sources; `irq` is high when any enabled source is pending |
 | 0x1C | ID | RO | 0x55A7_0100 |
 | other / misaligned | — | — | **PSLVERR**, PRDATA = 0 |

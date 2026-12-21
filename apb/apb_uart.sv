@@ -20,8 +20,8 @@
 //                      reads return 0
 //  0x10 RXDATA     RO  pop RX FIFO: [7:0] data [8] frame_err [9] parity_err [31] valid
 //                      (empty -> 0, no pop); writes -> PSLVERR
-//  0x14 INT_EN     RW  [0] RX_VALID [1] TX_EMPTY [2] ERROR
-//  0x18 INT_STATUS RO  [0] rx_valid [1] tx_empty [2] any sticky error; irq = |(INT_STATUS & INT_EN)
+//  0x14 INT_EN     RW  [0] RX_VALID [1] TX_IDLE [2] ERROR
+//  0x18 INT_STATUS RO  [0] rx_valid [1] tx_empty && !tx_busy [2] any sticky error; irq = |(INT_STATUS & INT_EN)
 //  0x1C ID         RO  0x55A7_0100
 //  others          -> PSLVERR, PRDATA = 0
 // -----------------------------------------------------------------------------

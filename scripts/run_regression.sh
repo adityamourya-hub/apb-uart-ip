@@ -24,8 +24,8 @@ echo "--------------------------------------------------------------------------
 scripts/lint.sh > $LOG/lint.log 2>&1 && record "lint (verilator -Wall)" PASS || record "lint" FAIL
 
 for ws in 0 2; do
-  iverilog -g2012 -DWAIT_STATES=$ws -o simulation/build/smoke_ws$ws.vvp simulation/tb_apb_uart_smoke.sv $RTL 2>&1 | grep -v "constant selects"
-  vvp -n simulation/build/smoke_ws$ws.vvp > $LOG/smoke_iverilog_ws$ws.log 2>&1
+  iverilog -g2012 -DWAIT_STATES=$ws -o simulation/build/smoke_ws$ws.vvp simulation/tb_apb_uart_smoke.sv $RTL > $LOG/build_iverilog_ws$ws.log 2>&1 &&
+  vvp -n simulation/build/smoke_ws$ws.vvp > $LOG/smoke_iverilog_ws$ws.log 2>&1 &&
   grep -q "TEST tb_apb_uart_smoke (WS=$ws): PASS" $LOG/smoke_iverilog_ws$ws.log \
     && record "smoke suite, 11 tests, Icarus, APB wait states=$ws" PASS || record "smoke suite Icarus ws=$ws" FAIL "(see $LOG/smoke_iverilog_ws$ws.log)"
 done
@@ -35,7 +35,7 @@ for ws in 0 2; do
   if verilator --binary --timing --assert -Wno-fatal -Wno-lint -Wno-style -DWAIT_STATES=$ws \
        --top-module tb_apb_uart_smoke -Mdir simulation/vbuild_ws$ws -o smoke_sva \
        simulation/tb_apb_uart_smoke.sv $SVA $RTL > $LOG/verilator_build_ws$ws.log 2>&1; then
-    simulation/vbuild_ws$ws/smoke_sva > $LOG/smoke_verilator_sva_ws$ws.log 2>&1
+    simulation/vbuild_ws$ws/smoke_sva > $LOG/smoke_verilator_sva_ws$ws.log 2>&1 &&
     grep -q "TEST tb_apb_uart_smoke (WS=$ws): PASS" $LOG/smoke_verilator_sva_ws$ws.log && ! grep -q "Assertion failed" $LOG/smoke_verilator_sva_ws$ws.log \
       && record "smoke suite + 15 bound SVA properties, Verilator, ws=$ws" PASS || record "smoke + SVA Verilator ws=$ws" FAIL "(see $LOG/smoke_verilator_sva_ws$ws.log)"
   else record "smoke + SVA Verilator build ws=$ws" FAIL "(see $LOG/verilator_build_ws$ws.log)"; fi
@@ -56,8 +56,8 @@ cells=$(grep -oE "sky130_fd_sc_hd__[a-z0-9_]+" results/asic/apb_uart.sky130hd.v 
 sel=$(for c in $cells; do printf "select -add %s; " $c; done)
 yosys -q -p "read_liberty -ignore_miss_func /tmp/p3_trim.lib; select -none; $sel write_verilog -selected -noattr results/asic/sky130_fd_sc_hd_cells_func.v" > /dev/null 2>&1
 rm -f /tmp/p3_trim.lib
-iverilog -g2012 -DGLS -o simulation/build/smoke_gls.vvp simulation/tb_apb_uart_smoke.sv results/asic/apb_uart.sky130hd.v results/asic/sky130_fd_sc_hd_cells_func.v
-vvp -n simulation/build/smoke_gls.vvp > $LOG/smoke_gls_sky130.log 2>&1
+iverilog -g2012 -DGLS -o simulation/build/smoke_gls.vvp simulation/tb_apb_uart_smoke.sv results/asic/apb_uart.sky130hd.v results/asic/sky130_fd_sc_hd_cells_func.v &&
+vvp -n simulation/build/smoke_gls.vvp > $LOG/smoke_gls_sky130.log 2>&1 &&
 grep -q "TEST tb_apb_uart_smoke (WS=0): PASS" $LOG/smoke_gls_sky130.log \
   && record "gate-level sim of SKY130 netlist (smoke suite, zero-delay)" PASS || record "gate-level simulation" FAIL "(see $LOG/smoke_gls_sky130.log)"
 

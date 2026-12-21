@@ -45,7 +45,10 @@ module tb_apb_uart_smoke;
     string tname [1:11];
     task automatic check(input bit cond, input string msg, input bit implicit = 0);
         if (!implicit) checks++;
-        if (!cond) begin errors++; test_err[cur]++; $display("FAIL [T%0d %s] t=%0t %s", cur, tname[cur], $time, msg); end
+        if (!cond) begin
+            errors++; test_err[cur]++; $display("FAIL [T%0d %s] t=%0t %s", cur, tname[cur], $time, msg);
+            if ($test$plusargs("fail_fast")) $fatal(1, "check failed");
+        end
     endtask
 
     // ------------------------------------------------------------ APB BFM
@@ -374,6 +377,15 @@ module tb_apb_uart_smoke;
         check(irq === 1'b1, "irq on RX data available");
         rd(RXDATA, d); #(TCLK * 2); check(irq === 1'b0, "irq clears when RX FIFO drained");
         wr(INT_EN, 32'h2); #(TCLK * 2); check(irq === 1'b1, "irq on TX empty");
+        // The final byte has left the FIFO but is still on the wire.
+        wr(CTRL, ctrl_word(1, 0, 0));
+        wr(TXDATA, 8'h41);
+        #(bit_ns * 2);
+        expect_rd(STATUS, 32'h12, 32'h12, "FIFO empty while shifting");
+        expect_rd(INT_ST, 0, 2, "TX interrupt waits for frame completion");
+        check(irq === 1'b0, "no early TX irq");
+        wait_tx_idle();
+        check(irq === 1'b1, "TX irq after stop bit");
         wr(INT_EN, 0); par_en = 0; par_odd = 0;
 
         // ---------------------------------------------------------- T11
@@ -428,8 +440,8 @@ module tb_apb_uart_smoke;
             $display("  [%s] T%0d %s", test_err[k] == 0 ? "PASS" : "FAIL", k, tname[k]);
         $display("  explicit checks=%0d errors=%0d (every APB access is also checked for PSLVERR)", checks, errors);
         if (errors == 0) $display("TEST tb_apb_uart_smoke (WS=%0d): PASS", WS);
-        else             $display("TEST tb_apb_uart_smoke (WS=%0d): FAIL", WS);
+        else             $fatal(1, "TEST tb_apb_uart_smoke (WS=%0d): FAIL", WS);
         $finish;
     end
-    initial begin #100_000_000; $display("TEST tb_apb_uart_smoke: FAIL (timeout in T%0d)", cur); $finish; end
+    initial begin #100_000_000; $fatal(1, "TEST tb_apb_uart_smoke: FAIL (timeout in T%0d)", cur); $finish; end
 endmodule
