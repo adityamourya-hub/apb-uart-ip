@@ -281,33 +281,5 @@ counts, wire length, DRC, LVS, antenna, power.
 
 ![Area](docs/figures/p3_sky130_area.png)
 
-## Known limitations
-
-- The UVM tests were **compiled and elaborated, not simulated**. The
-  executable suite covers the same intents, but UVM-specific behaviour
-  (sequences, RAL predictor, coverage closure) hasn't been exercised in sim.
-- No P&R, STA signoff, DRC, LVS or GDSII. The OpenLane config hasn't been
-  validated by a run, and variable names follow LibreLane
-  (`IO_PIN_ORDER_CFG`), with an automatic rename for OpenLane 2 in
-  [`scripts/run_openlane.sh`](scripts/run_openlane.sh).
-- The timing number is ABC's pre-layout estimate, not OpenSTA.
-- The receiver only checks the first stop bit (standard practice). No break
-  detection, no auto-baud.
-- FIFO depth ≤ 16 (5-bit level fields).
-
-## Future work
-
-- Run the 11 UVM tests on Questa, Xcelium or VCS; close functional coverage;
-  add a randomized long-run test.
-- Run LibreLane end to end, publish the GDSII render, signoff STA, DRC/LVS
-  reports.
-- Swap the flip-flop FIFOs for latch-based or SRAM storage (half the area
-  today).
-- Break detection, RTS/CTS flow control, programmable FIFO thresholds, DMA
-  request lines.
-- Formal proofs (SymbiYosys) of the APB protocol and the FIFO properties
-  already written as SVA.
-
----
 
 [ASIC flow](docs/ASIC_FLOW.md) · [Engineering log](docs/ENGINEERING_LOG.md) · [MIT license](LICENSE)
